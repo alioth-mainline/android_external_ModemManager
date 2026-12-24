@@ -131,6 +131,11 @@ peek_port_qmi_for_data (MMBroadbandModemQmi  *self,
     if (g_strcmp0 (net_port_driver, "bam-dmux") == 0)
         return peek_port_qmi_for_data_bam_dmux (self, data, out_endpoint, error);
 
+    /* SoC-attached PCIe modems (e.g. SDX55M fusion) expose their data path through
+     * mhi_net; any QMI port (QRTR) can drive it, like the IPA case. */
+    if (g_strcmp0 (net_port_driver, "mhi_net") == 0)
+        return peek_port_qmi_for_data_ipa (self, data, out_endpoint, error);
+
     g_set_error (error,
                  MM_CORE_ERROR,
                  MM_CORE_ERROR_FAILED,

@@ -2081,8 +2081,12 @@ connect_context_step (GTask *task)
             return;
         }
 
-        /* If mux id given, bind mux data port */
-        if (ctx->sio_port_failed || ctx->mux_id != QMI_DEVICE_MUX_ID_UNBOUND) {
+        /* If mux id given, bind mux data port. Over QRTR a WDS client has no
+         * implicit data path: SoC-attached PCIe modems (e.g. SDX55M fusion)
+         * refuse Start Network unless it is bound, even without mux. */
+        if (ctx->sio_port_failed || ctx->mux_id != QMI_DEVICE_MUX_ID_UNBOUND ||
+            (mm_port_get_subsys (MM_PORT (ctx->qmi)) == MM_PORT_SUBSYS_QRTR &&
+             ctx->endpoint.type == QMI_DATA_ENDPOINT_TYPE_PCIE)) {
             g_autoptr(QmiMessageWdsBindMuxDataPortInput) input = NULL;
 
             mm_obj_dbg (self, "binding to mux id %d", ctx->mux_id);
@@ -2226,8 +2230,12 @@ connect_context_step (GTask *task)
             return;
         }
 
-        /* If mux id given, bind mux data port */
-        if (ctx->sio_port_failed || ctx->mux_id != QMI_DEVICE_MUX_ID_UNBOUND) {
+        /* If mux id given, bind mux data port. Over QRTR a WDS client has no
+         * implicit data path: SoC-attached PCIe modems (e.g. SDX55M fusion)
+         * refuse Start Network unless it is bound, even without mux. */
+        if (ctx->sio_port_failed || ctx->mux_id != QMI_DEVICE_MUX_ID_UNBOUND ||
+            (mm_port_get_subsys (MM_PORT (ctx->qmi)) == MM_PORT_SUBSYS_QRTR &&
+             ctx->endpoint.type == QMI_DATA_ENDPOINT_TYPE_PCIE)) {
             g_autoptr(QmiMessageWdsBindMuxDataPortInput) input = NULL;
 
             mm_obj_dbg (self, "binding to mux id %d", ctx->mux_id);
@@ -2443,6 +2451,9 @@ load_settings_from_bearer (MMBearerQmi         *self,
             ctx->multiplex = MM_BEARER_MULTIPLEX_SUPPORT_REQUESTED;
         else if (!g_strcmp0 (data_port_driver, "ipa"))
             ctx->multiplex = MM_BEARER_MULTIPLEX_SUPPORT_REQUIRED;
+        else if (!g_strcmp0 (data_port_driver, "mhi_net") &&
+                 mm_port_get_subsys (MM_PORT (ctx->qmi)) == MM_PORT_SUBSYS_QRTR)
+            ctx->multiplex = MM_BEARER_MULTIPLEX_SUPPORT_REQUESTED;
         else
             ctx->multiplex = MM_BEARER_MULTIPLEX_SUPPORT_NONE;
     }

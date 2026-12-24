@@ -962,10 +962,11 @@ netlink_uevent_cb (GIOChannel   *source,
         const gchar *name = devname ? devname : (iface ? iface : (devpath ? strrchr (devpath, '/') : NULL));
         if (name && name[0] == '/')
             name++;
-        /* qmapmuxN.M is the rmnet mux link created on top of rmnet_ipa*. */
+        /* qmapmuxN.M is the rmnet mux link created on top of rmnet_ipa* / mhi_hwip*. */
         if (name && (g_str_equal (subsystem, "wwan") ||
                      g_str_has_prefix (name, "wwan") ||
                      g_str_has_prefix (name, "rmnet") ||
+                     g_str_has_prefix (name, "mhi_hwip") ||
                      g_str_has_prefix (name, "qmapmux"))) {
             mm_obj_dbg (self, "netlink uevent: %s %s/%s", action, subsystem, name);
             if (g_str_equal (action, "add") || g_str_equal (action, "bind")) {
@@ -1043,9 +1044,10 @@ mm_base_manager_start (MMBaseManager *self,
 #else
     start_netlink_uevent_monitor (self);
     coldplug_scan_class (self, "wwan", NULL);
-    /* Match the netlink uevent filter: IPA data netdevs are rmnet_ipa*, not wwan*. */
+    /* Match the netlink uevent filter: IPA data netdevs are rmnet_ipa*, MHI are mhi_hwip*. */
     coldplug_scan_class (self, "net", "wwan");
     coldplug_scan_class (self, "net", "rmnet");
+    coldplug_scan_class (self, "net", "mhi_hwip");
     coldplug_scan_class (self, "net", "qmapmux");
 #endif
 }
